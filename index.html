@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+    <script src="https://libs.zappar.com/zappar-aframe/2.0.0/zappar-aframe.js"></script>
+
+    <meta charset="utf-8" />
+    <title> Фотобудка с масками </title>
+    <style>
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url(start_background.png);
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+        .buttonsMenu{
+            z-index: 2; 
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            justify-content: flex-end;
+            align-items: center;
+        }
+        button{
+            border-radius: 30px;
+            margin: 10px;
+            font: bold;
+            font-size:large;
+            background-color: rgba(255, 255, 255, 0.5);
+        }
+        .clickedVersionButton{
+            background-color: rgba(0, 0, 0, 0.5);
+            color: white;
+            border-color: white;
+        }
+    </style>
+</head>
+
+<body>
+    <div class = "buttonsMenu">
+        <div class = "subButtonsContainer"></div>
+
+        <div class = "buttonsContainer">
+            <button class = "versionButton" onclick="mask3DMode()">3D mask</button>
+            <button class = "versionButton" onclick="mask2DMode()">2D mask</button>
+            <button class = "versionButton" onclick="maskAnimationMode()">animation mask</button>
+        </div>
+    </div>
+
+    <div id = "animationMask">
+
+    </div>
+    
+    <div id = "staticMask">
+
+    </div>
+
+    <script>
+        var mask3D = [];
+        var mask2D = [];
+        const switchButtons = document.getElementsByTagName('button');
+        const area = document.getElementsByClassName("subButtonsContainer")[0];
+        var scene3D;
+        var scene2D;
+        var earth_animation; 
+        var velocity = 12000;
+
+//      Добавить кнопки выбора масок
+        function addButton(num){
+            const newButton = document.createElement("button");
+
+            newButton.innerText = num+1;
+            newButton.className = "versionMask";
+            
+            newButton.onclick = function(){
+                if (document.getElementsByClassName("clickedVersionButton")[0].textContent == "3D mask"){
+                    change3DMask(num);
+                }
+                else if(document.getElementsByClassName("clickedVersionButton")[0].textContent == "2D mask"){
+                    change2DMask(num);
+                }
+            }
+
+            area.appendChild(newButton);
+        }
+
+//      Удалить кнопки выбора масок
+        function clearButtons(){
+            while (area.firstChild){
+                area.removeChild(area.firstChild);
+            }
+        }
+
+//      Смена класса кнопок
+        function changeClass(ind){
+            for (i = 0; i < 3; i++){
+                if (i == ind){
+                    switchButtons[i].className = "clickedVersionButton";
+                }
+                else{
+                    switchButtons[i].className = "versionButton";
+                }
+            }
+        }
+        
+//      Изменение сцены с масками в зависимости от вида
+        async function changeScenes(ind){
+            document.getElementById('staticMask').innerHTML = NaN;
+            document.getElementById('animationMask').innerHTML = NaN;
+
+            if (ind == 2){
+                document.getElementById('staticMask').innerHTML = NaN;
+                await fetch('animationMask.html')
+                    .then(response => response.text())
+                    .then(html => document.getElementById('animationMask').innerHTML = html);
+                earth_animation = document.getElementById('earth');
+
+                const plus_b = document.createElement("button");
+                plus_b.innerText = '+';
+                plus_b.onclick = function(){
+                    changeVelocity(1);
+                }
+                area.appendChild(plus_b);
+
+                const minus_b = document.createElement("button");
+                minus_b.innerText = '-';
+                minus_b.onclick = function(){
+                    changeVelocity(0);
+                }
+                area.appendChild(minus_b);
+            }
+            else{
+                document.getElementById('animationMask').innerHTML = NaN;
+                await fetch('staticMask.html')
+                    .then(response => response.text())
+                    .then(html => document.getElementById('staticMask').innerHTML = html);
+                scene2D = document.getElementsByClassName('2DScene')[0];
+                scene3D = document.getElementsByClassName('3DScene')[0];
+                if(ind == 1){
+                    for (i = 0; i < mask2D.length; i++){
+                        scene2D.appendChild(mask2D[i]);
+                        addButton(i);
+                    }
+                }
+                else if(ind == 0){
+                    for (i = 0; i < mask3D.length; i++){
+                        scene3D.appendChild(mask3D[i]);
+                        addButton(i);
+                    }
+                }
+            }
+        }
+
+//      Добавить трёхмерную маску
+        function add3DMask(url, position, scale, rotation) {
+            const entity = document.createElement('a-entity');
+            entity.setAttribute('gltf-model', url);
+            entity.setAttribute('position', position);
+            entity.setAttribute('scale', scale);
+            entity.setAttribute('rotation', rotation);
+            entity.setAttribute('visible', false);
+            
+            mask3D.push(entity);
+        }
+
+//      Перезапись массива трёхмернфх масок
+        function rewrite3DMask(){
+            mask3D = [];
+            add3DMask('url(assets/closed_helmet.glb)', {x:0, y:-0.15, z:-0.1}, {x:0.009,  y:0.009, z:0.009}, {x:0, y:-90, z:0});
+            add3DMask('url(assets/z_helmet.glb)', {x:0.35, y:-1.5, z:0}, {x:1.2,  y:1.2, z:1.2}, {x:0, y:0, z:0});
+            add3DMask('url(assets/small_bottle.glb)', {x:0.9, y:-0.8, z:0}, {x:18,  y:18, z:18}, {x:0, y:0, z:45});
+            add3DMask('url(assets/cat_ears.glb)', {x:0, y:-0.1, z:0}, {x:0.15,  y:0.15, z:0.15}, {x:0, y:0, z:0});
+        }
+
+//      Включить режим с трёхмерными масками
+        function mask3DMode(){
+            for (i = 0; i < mask3D.length; i++){
+                mask3D[i].setAttribute('visible', false);
+            }
+            for (i = 0; i < mask2D.length; i++){
+                mask2D[i].setAttribute('visible', false);
+            }
+
+            clearButtons();
+            rewrite3DMask();
+            changeClass(0);
+            changeScenes(0);
+        }
+
+//      Изменить трёхмерную маску
+        function change3DMask(ind){
+            for (i = 0; i < mask3D.length; i++){
+                if (ind == i){
+                    mask3D[i].setAttribute('visible', true);
+                }
+                else{
+                    mask3D[i].setAttribute('visible', false);
+                }
+            }
+        }
+
+//      Добавить двумерную маску
+        function add2DMask(geometry, material){
+            const entity = document.createElement('a-entity');
+            entity.setAttribute('geometry', geometry);
+            entity.setAttribute('material', material);
+            entity.setAttribute('visible', false);
+
+            mask2D.push(entity);
+        }
+
+//      Перезапись массива двумерных масок   
+        function rewrite2DMask(){
+            mask2D = [];
+            add2DMask("primitive: face-mesh; face: #face-anchor", "src:url(assets/third_eye.png); transparent: true;");
+            add2DMask("primitive: face-mesh; face: #face-anchor", "src:url(assets/spooky_mask.png); transparent: true;");
+            add2DMask("primitive: face-mesh; face: #face-anchor", "src:url(assets/carnaval_mask.png); transparent: true;");
+        }
+
+//      Включить режим с двумерными масками
+        function mask2DMode(){
+            for (i = 0; i < mask2D.length; i++){
+                mask2D[i].setAttribute('visible', false);
+            }
+            for (i = 0; i < mask3D.length; i++){
+                mask3D[i].setAttribute('visible', false);
+            }
+
+            clearButtons();
+            rewrite2DMask();
+            changeClass(1);
+            changeScenes(1);
+
+        }
+
+//      Изменить двумерную маску
+        function change2DMask(ind){
+            for (i = 0; i < mask2D.length; i++){
+                if (ind == i){
+                    mask2D[i].setAttribute('visible', true);
+                }
+                else{
+                    mask2D[i].setAttribute('visible', false);
+                }
+            }
+        }
+
+//      Включить режим отоборажения с анимацией
+        function maskAnimationMode(){
+            clearButtons();
+            changeClass(2);
+            changeScenes(2);
+        }
+
+//      Изменение скорости вращения Земли        
+        function changeVelocity(act){
+            if (act == 0){
+                velocity += 3000;
+                
+            }
+            else{
+                velocity -= 3000;
+            }
+            earth_animation.setAttribute('animation', 'dur', velocity);
+            console.log(velocity, 'change');
+        }
+
+        document.body.addEventListener('click', function(){
+            document.body.style.backgroundImage = "url('load_background.png')";
+        });
+    </script>
+</body>
+
+</html>
